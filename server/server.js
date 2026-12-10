@@ -37,7 +37,7 @@ app.use("/api/marks", marksRoutes);
 const resultRoutes = require("./routes/resultRoutes");
 app.use("/api/results", resultRoutes);
 
-//authRoutes 
+// Auth Routes
 const authRoutes = require("./routes/authRoutes");
 app.use("/api/auth", authRoutes);
 
@@ -50,7 +50,7 @@ app.get("/", (req, res) => {
     res.send("School Management API is Running");
 });
 
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
 async function startServer() {
     try {
@@ -60,13 +60,15 @@ async function startServer() {
         console.log("Database:", mongoose.connection.name);
         console.log("Connection State:", mongoose.connection.readyState);
 
-        app.listen(PORT, () => {
+        app.listen(PORT, "0.0.0.0", () => {
             console.log(`Server running on port ${PORT}`);
         });
 
     } catch (error) {
         console.log("MongoDB Connection Error:", error.message);
+        process.exit(1);
     }
 }
 
 startServer();
+
