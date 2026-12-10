@@ -3,8 +3,8 @@ const express = require("express");
 const router = express.Router();
 
 const Student = require("../models/Student");
-const Teacher = require("../models/Teacher");
-const Class = require("../models/Class");
+const Teacher = require("../models/teacher");
+const Class = require("../models/class");
 
 // Dashboard Statistics
 router.get("/stats", async (req, res) => {
