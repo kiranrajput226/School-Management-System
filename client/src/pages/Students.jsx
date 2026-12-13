@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { Plus, Search, Pencil, X } from "lucide-react";
 
-const API_URL = "http://localhost:5000/api/students";
+const API_URL = "https://school-management-system-qj34.onrender.com/api/students";
 
 function Students() {
   const [students, setStudents] = useState([]);
@@ -250,3 +250,4 @@ function Students() {
 }
 
 export default Students;
+
