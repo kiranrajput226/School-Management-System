@@ -19,7 +19,7 @@ function Classes() {
 
   const [form, setForm] = useState(emptyForm);
 
-  const API = "http://localhost:5000/api/classes";
+  const API = "https://school-management-system-qj34.onrender.com/api/classes";
 
   const getHeaders = () => ({
     "Content-Type": "application/json",
