@@ -64,7 +64,7 @@ function Dashboard() {
         const token = localStorage.getItem("token");
 
         const response = await fetch(
-          "http://localhost:5000/api/dashboard/stats",
+          "https://school-management-system-qj34.onrender.com/api/dashboard/stats",
           {
             headers: {
               Authorization: `Bearer ${token}`
