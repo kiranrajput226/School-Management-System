@@ -25,7 +25,9 @@ import {
   UserPlus,
   CalendarDays,
   LogOut,
-  Settings
+  Settings,
+  Menu,
+  X
 } from "lucide-react";
 
 import Login from "./pages/Login.jsx";
@@ -39,7 +41,7 @@ import Marks from "./pages/Marks.jsx";
 import Results from "./pages/Results.jsx";
 import AccountSettings from "./pages/AccountSettings.jsx";
 
-// Protect pages
+// Protect Pages
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("token");
 
@@ -57,7 +59,6 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch Dashboard Statistics
   useEffect(() => {
     const fetchStats = async () => {
       try {
@@ -142,7 +143,7 @@ function Dashboard() {
   ];
 
   return (
-    <div className="p-8 bg-gray-100 min-h-screen">
+    <div className="w-full min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 bg-gray-100 min-h-screen">
 
       <div>
         <h1 className="text-3xl font-bold text-gray-800">
@@ -155,7 +156,7 @@ function Dashboard() {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mt-8">
 
         {cards.map((card) => {
           const Icon = card.icon;
@@ -163,10 +164,10 @@ function Dashboard() {
           return (
             <div
               key={card.title}
-              className="bg-white p-6 rounded-xl shadow-sm flex items-center justify-between hover:shadow-md transition"
+              className="bg-white p-5 sm:p-6 rounded-xl shadow-sm flex items-center justify-between gap-3 hover:shadow-md transition min-w-0"
             >
-              <div>
-                <p className="text-gray-500">
+              <div className="min-w-0">
+                <p className="text-gray-500 break-words">
                   {card.title}
                 </p>
 
@@ -175,7 +176,7 @@ function Dashboard() {
                 </h2>
               </div>
 
-              <div className={`p-4 rounded-full ${card.color}`}>
+              <div className={`p-3 sm:p-4 rounded-full shrink-0 ${card.color}`}>
                 <Icon size={28} />
               </div>
             </div>
@@ -185,43 +186,44 @@ function Dashboard() {
       </div>
 
       {error && (
-        <p className="text-red-600 mt-4">
+        <p className="text-red-600 mt-4 break-words">
           Dashboard Error: {error}
         </p>
       )}
 
       {/* Chart and Activities */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 mt-8">
 
-        <div className="bg-white p-6 rounded-xl shadow-sm">
+        {/* Monthly Chart */}
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm min-w-0">
 
           <div className="flex items-center gap-3 mb-6">
-            <BarChart3 size={25} className="text-blue-600" />
+            <BarChart3 size={25} className="text-blue-600 shrink-0" />
 
-            <h2 className="text-xl font-bold text-gray-800">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-800">
               Monthly Student Overview
             </h2>
           </div>
 
-          <div className="flex items-end justify-around h-64 border-b border-l border-gray-200 px-3">
+          <div className="flex items-end justify-around h-64 border-b border-l border-gray-200 px-1 sm:px-3">
 
             {monthlyData.map((item) => (
               <div
                 key={item.month}
-                className="flex flex-col items-center gap-2"
+                className="flex flex-col items-center gap-2 min-w-0"
               >
-                <span className="text-sm text-gray-500">
+                <span className="text-xs sm:text-sm text-gray-500">
                   {item.students}
                 </span>
 
                 <div
-                  className="w-8 md:w-12 bg-blue-500 rounded-t-lg hover:bg-blue-700 transition"
+                  className="w-6 sm:w-10 md:w-12 bg-blue-500 rounded-t-lg hover:bg-blue-700 transition"
                   style={{
                     height: `${item.students * 2}px`
                   }}
                 />
 
-                <span className="text-sm text-gray-500">
+                <span className="text-xs sm:text-sm text-gray-500">
                   {item.month}
                 </span>
               </div>
@@ -236,12 +238,12 @@ function Dashboard() {
         </div>
 
         {/* Recent Activities */}
-        <div className="bg-white p-6 rounded-xl shadow-sm">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm min-w-0">
 
           <div className="flex items-center gap-3 mb-6">
-            <Activity size={25} className="text-blue-600" />
+            <Activity size={25} className="text-blue-600 shrink-0" />
 
-            <h2 className="text-xl font-bold text-gray-800">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-800">
               Recent Activities
             </h2>
           </div>
@@ -254,25 +256,25 @@ function Dashboard() {
               return (
                 <div
                   key={index}
-                  className="flex items-center gap-4 border-b border-gray-100 pb-5 last:border-0"
+                  className="flex items-start gap-3 sm:gap-4 border-b border-gray-100 pb-5 last:border-0 min-w-0"
                 >
-                  <div className="bg-blue-100 text-blue-600 p-3 rounded-full">
+                  <div className="bg-blue-100 text-blue-600 p-3 rounded-full shrink-0">
                     <Icon size={22} />
                   </div>
 
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-gray-800">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-gray-800 break-words">
                       {item.title}
                     </h3>
 
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-gray-500 mt-1 break-words">
                       {item.detail}
                     </p>
-                  </div>
 
-                  <span className="text-xs text-gray-400">
-                    {item.time}
-                  </span>
+                    <span className="text-xs text-gray-400 mt-2 block">
+                      {item.time}
+                    </span>
+                  </div>
                 </div>
               );
             })}
@@ -295,6 +297,7 @@ function Dashboard() {
 // Sidebar Layout
 function Layout() {
   const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const menu = [
     { name: "Dashboard", path: "/", icon: LayoutDashboard },
@@ -319,13 +322,39 @@ function Layout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-100">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-gray-100">
 
-      <aside className="w-64 bg-blue-950 text-white p-5 flex flex-col">
+      {/* Mobile Overlay */}
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+        />
+      )}
 
-        <h1 className="text-2xl font-bold mb-10">
-          School Admin
-        </h1>
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-blue-950 text-white p-5 flex flex-col overflow-y-auto shrink-0 transform transition-transform duration-300 md:static md:translate-x-0 md:min-h-screen ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+
+        <div className="flex items-center justify-between mb-10">
+          <h1 className="text-2xl font-bold">
+            School Admin
+          </h1>
+
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="md:hidden p-2 rounded-lg hover:bg-blue-900"
+            aria-label="Close menu"
+          >
+            <X size={24} />
+          </button>
+        </div>
 
         <nav className="space-y-3 flex-1">
 
@@ -337,6 +366,7 @@ function Layout() {
                 key={item.name}
                 to={item.path}
                 end={item.path === "/"}
+                onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 p-3 rounded-lg transition ${
                     isActive
@@ -363,7 +393,26 @@ function Layout() {
 
       </aside>
 
-      <main className="flex-1">
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 w-full">
+
+        {/* Mobile Header */}
+        <div className="md:hidden flex items-center gap-4 p-4 bg-white shadow-sm sticky top-0 z-30">
+
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 rounded-lg bg-blue-950 text-white"
+            aria-label="Open menu"
+          >
+            <Menu size={24} />
+          </button>
+
+          <h2 className="text-lg font-bold text-gray-800">
+            School Admin
+          </h2>
+
+        </div>
 
         <Routes>
           <Route path="/" element={<Dashboard />} />
@@ -375,6 +424,7 @@ function Layout() {
           <Route path="/marks" element={<Marks />} />
           <Route path="/results" element={<Results />} />
           <Route path="/fees" element={<Fees />} />
+
           <Route
             path="/account-settings"
             element={<AccountSettings />}
@@ -415,3 +465,4 @@ function App() {
 }
 
 export default App;
+
