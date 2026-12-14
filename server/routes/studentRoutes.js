@@ -27,9 +27,6 @@ router.post("/add", authMiddleware, async (req, res) => {
 // Get All Students
 router.get("/", authMiddleware, async (req, res) => {
     try {
-        console.log("Student connection:", Student.db.name);
-        console.log("Student state:", Student.db.readyState);
-
         const students = await Student.find();
 
         res.json(students);
@@ -46,7 +43,10 @@ router.put("/update/:id", authMiddleware, async (req, res) => {
         const student = await Student.findByIdAndUpdate(
             req.params.id,
             req.body,
-            { new: true }
+            {
+                new: true,
+                runValidators: true
+            }
         );
 
         if (!student) {
@@ -57,6 +57,30 @@ router.put("/update/:id", authMiddleware, async (req, res) => {
 
         res.json({
             message: "Student Updated Successfully",
+            student
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: error.message
+        });
+    }
+});
+
+// Delete Student
+router.delete("/delete/:id", authMiddleware, async (req, res) => {
+    try {
+        const student = await Student.findByIdAndDelete(
+            req.params.id
+        );
+
+        if (!student) {
+            return res.status(404).json({
+                message: "Student Not Found"
+            });
+        }
+
+        res.json({
+            message: "Student Deleted Successfully",
             student
         });
     } catch (error) {
