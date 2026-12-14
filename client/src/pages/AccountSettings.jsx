@@ -34,7 +34,7 @@ function AccountSettings() {
       }
 
       const response = await fetch(
-        "http://localhost:5000/api/auth/update-account",
+        "https://school-management-system-qj34.onrender.com/api/auth/update-account",
         {
           method: "PUT",
           headers: {
