@@ -22,7 +22,7 @@ router.post("/add", authMiddleware, async (req, res) => {
     }
 });
 
-// Get All Attendance
+// Get All Attendance (including deleted records)
 router.get("/", authMiddleware, async (req, res) => {
     try {
         const attendance = await Attendance.find();
@@ -41,10 +41,16 @@ router.get("/", authMiddleware, async (req, res) => {
 // Update Attendance
 router.put("/update/:id", authMiddleware, async (req, res) => {
     try {
-        const attendance = await Attendance.findByIdAndUpdate(
-            req.params.id,
+        const attendance = await Attendance.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                isDeleted: false
+            },
             req.body,
-            { new: true, runValidators: true }
+            {
+                new: true,
+                runValidators: true
+            }
         );
 
         if (!attendance) {
@@ -65,11 +71,20 @@ router.put("/update/:id", authMiddleware, async (req, res) => {
     }
 });
 
-// Delete Attendance
+// Soft Delete Attendance
 router.delete("/delete/:id", authMiddleware, async (req, res) => {
     try {
-        const attendance = await Attendance.findByIdAndDelete(
-            req.params.id
+        const attendance = await Attendance.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                isDeleted: false
+            },
+            {
+                isDeleted: true
+            },
+            {
+                new: true
+            }
         );
 
         if (!attendance) {
