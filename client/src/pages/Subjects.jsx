@@ -15,7 +15,7 @@ function Subjects() {
     teacherName: ""
   });
 
-  const API_URL = "http://localhost:5000/api/subjects";
+  const API_URL = "https://school-management-system-qj34.onrender.com/api/subjects";
 
   const getHeaders = () => ({
     "Content-Type": "application/json",
