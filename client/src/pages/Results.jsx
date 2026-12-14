@@ -20,7 +20,7 @@ function Results() {
 
   const [form, setForm] = useState(initialForm);
 
-  const API_URL = "http://localhost:5000/api/results";
+const API_URL = "https://school-management-system-qj34.onrender.com/api/results";
 
   const getHeaders = () => ({
     "Content-Type": "application/json",
