@@ -1,17 +1,19 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 
-function Fees() {
-  const [fees, setFees] = useState([
-    { id: 1, name: "Rahul Sharma", className: "10th", total: 20000, paid: 15000 },
-    { id: 2, name: "Priya Verma", className: "9th", total: 18000, paid: 18000 },
-    { id: 3, name: "Aman Patel", className: "8th", total: 15000, paid: 5000 }
-  ]);
+const API_URL = "https://school-management-system-qj34.onrender.com/api/fees";
 
+const getHeaders = () => ({
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${localStorage.getItem("token")}`
+});
+
+function Fees() {
+  const [fees, setFees] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
 
   const [form, setForm] = useState({
     name: "",
@@ -20,37 +22,117 @@ function Fees() {
     paid: ""
   });
 
+  // Fetch Fees from Backend
+  const fetchFees = async () => {
+    try {
+      setLoading(true);
+
+      const response = await fetch(API_URL, {
+        headers: getHeaders()
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to fetch fees");
+      }
+
+      const formattedFees = (data.fees || []).map(fee => ({
+        id: fee._id,
+        name: fee.studentName,
+        className: fee.class,
+        total: Number(fee.totalFees),
+        paid: Number(fee.paidFees)
+      }));
+
+      setFees(formattedFees);
+    } catch (error) {
+      console.error("Fees Fetch Error:", error);
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchFees();
+  }, []);
+
+  // Summary
   const totalFees = fees.reduce((sum, f) => sum + f.total, 0);
   const paidFees = fees.reduce((sum, f) => sum + f.paid, 0);
   const pendingFees = totalFees - paidFees;
 
-  const handleSubmit = (e) => {
+  // Add / Update Fee
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const data = {
-      ...form,
-      total: Number(form.total),
-      paid: Number(form.paid),
-    };
+    const total = Number(form.total);
+    const paid = Number(form.paid);
 
-    if (data.total < 0 || data.paid < 0 || data.paid > data.total) {
+    if (
+      !Number.isFinite(total) ||
+      !Number.isFinite(paid) ||
+      total < 0 ||
+      paid < 0 ||
+      paid > total
+    ) {
       alert("Please enter valid fee amounts.");
       return;
     }
 
-    if (editId) {
-      setFees(fees.map(f =>
-        f.id === editId ? { ...data, id: editId } : f
-      ));
-    } else {
-      setFees([...fees, { ...data, id: Date.now() }]);
+    const feeData = {
+      studentName: form.name.trim(),
+      class: form.className.trim(),
+      totalFees: total,
+      paidFees: paid
+    };
+
+    if (!feeData.studentName || !feeData.class) {
+      alert("Please enter student name and class.");
+      return;
     }
 
-    setForm({ name: "", className: "", total: "", paid: "" });
-    setEditId(null);
-    setShowForm(false);
+    try {
+      setLoading(true);
+
+      const response = await fetch(
+        editId ? `${API_URL}/update/${editId}` : `${API_URL}/add`,
+        {
+          method: editId ? "PUT" : "POST",
+          headers: getHeaders(),
+          body: JSON.stringify(feeData)
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to save fee");
+      }
+
+      alert(editId ? "Fee Updated Successfully!" : "Fee Added Successfully!");
+
+      setForm({
+        name: "",
+        className: "",
+        total: "",
+        paid: ""
+      });
+
+      setEditId(null);
+      setShowForm(false);
+
+      await fetchFees();
+    } catch (error) {
+      console.error("Fee Save Error:", error);
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
+  // Edit Fee
   const handleEdit = (fee) => {
     setForm({
       name: fee.name,
@@ -63,9 +145,33 @@ function Fees() {
     setShowForm(true);
   };
 
-  const handleDelete = (id) => {
-    if (window.confirm("Delete this fee record?")) {
-      setFees(fees.filter(f => f.id !== id));
+  // Delete Fee
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this fee record?")) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(`${API_URL}/delete/${id}`, {
+        method: "DELETE",
+        headers: getHeaders()
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to delete fee");
+      }
+
+      alert("Fee Deleted Successfully!");
+      await fetchFees();
+    } catch (error) {
+      console.error("Fee Delete Error:", error);
+      alert(error.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -125,7 +231,12 @@ function Fees() {
 
           <button
             onClick={() => {
-              setForm({ name: "", className: "", total: "", paid: "" });
+              setForm({
+                name: "",
+                className: "",
+                total: "",
+                paid: ""
+              });
               setEditId(null);
               setShowForm(true);
             }}
@@ -159,9 +270,15 @@ function Fees() {
                   <tr key={fee.id} className="border-b">
                     <td className="p-3 font-medium">{fee.name}</td>
                     <td className="p-3">{fee.className}</td>
-                    <td className="p-3">₹{fee.total.toLocaleString("en-IN")}</td>
-                    <td className="p-3 text-green-600">₹{fee.paid.toLocaleString("en-IN")}</td>
-                    <td className="p-3 text-red-600">₹{pending.toLocaleString("en-IN")}</td>
+                    <td className="p-3">
+                      ₹{fee.total.toLocaleString("en-IN")}
+                    </td>
+                    <td className="p-3 text-green-600">
+                      ₹{fee.paid.toLocaleString("en-IN")}
+                    </td>
+                    <td className="p-3 text-red-600">
+                      ₹{pending.toLocaleString("en-IN")}
+                    </td>
 
                     <td className="p-3">
                       <span className={`px-3 py-1 rounded-full text-sm ${
@@ -191,7 +308,13 @@ function Fees() {
 
           </table>
 
-          {filteredFees.length === 0 && (
+          {loading && (
+            <p className="text-center p-5 text-gray-500">
+              Loading fees...
+            </p>
+          )}
+
+          {!loading && filteredFees.length === 0 && (
             <p className="text-center p-5 text-gray-500">
               No fee records found.
             </p>
@@ -223,19 +346,32 @@ function Fees() {
                   placeholder={label}
                   required
                   value={form[key]}
-                  onChange={e => setForm({ ...form, [key]: e.target.value })}
+                  onChange={e =>
+                    setForm({ ...form, [key]: e.target.value })
+                  }
                   className="w-full border p-3 rounded-lg"
                 />
               ))}
 
-              <button className="w-full bg-blue-600 text-white p-3 rounded-lg">
-                {editId ? "Update Fee" : "Save Fee"}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-blue-600 text-white p-3 rounded-lg disabled:opacity-50"
+              >
+                {loading
+                  ? "Please Wait..."
+                  : editId
+                    ? "Update Fee"
+                    : "Save Fee"}
               </button>
 
             </form>
 
             <button
-              onClick={() => setShowForm(false)}
+              onClick={() => {
+                setShowForm(false);
+                setEditId(null);
+              }}
               className="w-full border p-3 rounded-lg mt-3"
             >
               Cancel
