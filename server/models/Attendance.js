@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const attendanceSchema = new mongoose.Schema({
@@ -17,6 +18,10 @@ const attendanceSchema = new mongoose.Schema({
         type: String,
         enum: ["Present", "Absent"],
         required: true
+    },
+    isDeleted: {
+        type: Boolean,
+        default: false
     }
 });
 
