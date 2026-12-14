@@ -19,7 +19,7 @@ function Marks() {
 
   const [form, setForm] = useState(emptyForm);
 
-  const API_URL = "http://localhost:5000/api/marks";
+ const API_URL = "https://school-management-system-qj34.onrender.com/api/marks";
 
   const getHeaders = () => ({
     "Content-Type": "application/json",
