@@ -1,6 +1,11 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { CalendarCheck, Save, Search } from "lucide-react";
+
+const API_URL = "https://school-management-system-qj34.onrender.com/api";
+const getHeaders = () => ({
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${localStorage.getItem("token")}`
+});
 
 function Attendance() {
   const [date, setDate] = useState(
@@ -8,48 +13,155 @@ function Attendance() {
   );
 
   const [className, setClassName] = useState("Class 10");
-
-  const [students, setStudents] = useState([
-    { id: 1, name: "Rahul Sharma", roll: "101", status: "Present" },
-    { id: 2, name: "Priya Verma", roll: "102", status: "Present" },
-    { id: 3, name: "Aman Patel", roll: "103", status: "Present" },
-    { id: 4, name: "Sneha Singh", roll: "104", status: "Present" },
-    { id: 5, name: "Rohit Kumar", roll: "105", status: "Present" }
-  ]);
-
+  const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(false);
 
+  // Fetch students and attendance
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+
+      const studentResponse = await fetch(
+        `${API_URL}/students`,
+        { headers: getHeaders() }
+      );
+
+      const studentData = await studentResponse.json();
+
+      if (!studentResponse.ok) {
+        throw new Error(studentData.message || "Unable to fetch students");
+      }
+
+      const attendanceResponse = await fetch(
+        `${API_URL}/attendance`,
+        { headers: getHeaders() }
+      );
+
+      const attendanceData = await attendanceResponse.json();
+
+      if (!attendanceResponse.ok) {
+        throw new Error(attendanceData.message || "Unable to fetch attendance");
+      }
+
+      const allAttendance = Array.isArray(attendanceData.attendance)
+        ? attendanceData.attendance
+        : [];
+
+      const filteredAttendance = allAttendance.filter(record => {
+        const recordDate = new Date(record.date)
+          .toISOString()
+          .split("T")[0];
+
+        return recordDate === date && record.class === className;
+      });
+
+      const studentList = Array.isArray(studentData)
+        ? studentData
+        : [];
+
+      const formattedStudents = studentList
+        .filter(student => student.class === className)
+        .map(student => {
+          const existingRecord = filteredAttendance.find(
+            record => record.studentName === student.name
+          );
+
+          return {
+            _id: student._id,
+            name: student.name,
+            roll: student.rollNumber,
+            status: existingRecord?.status || "Present",
+            attendanceId: existingRecord?._id || null
+          };
+        });
+
+      setStudents(formattedStudents);
+      setSaved(filteredAttendance.length > 0);
+
+    } catch (error) {
+      console.error("Attendance Error:", error);
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [date, className]);
+
+  // Change Status
   const handleStatus = (id, status) => {
-    setStudents(students.map(student =>
-      student.id === id ? { ...student, status } : student
-    ));
+    setStudents(prev =>
+      prev.map(student =>
+        student._id === id
+          ? { ...student, status }
+          : student
+      )
+    );
+
     setSaved(false);
   };
 
-  const handleSave = () => {
-    const attendanceRecord = {
-      date,
-      className,
-      students
-    };
+  // Save Attendance
+  const handleSave = async () => {
+    try {
+      if (students.length === 0) {
+        alert("No students found in this class!");
+        return;
+      }
 
-    console.log("Attendance Record:", attendanceRecord);
+      setLoading(true);
 
-    setSaved(true);
-    alert("Attendance saved successfully!");
+      for (const student of students) {
+        const attendanceRecord = {
+          studentName: student.name,
+          class: className,
+          date,
+          status: student.status
+        };
+
+        const url = student.attendanceId
+          ? `${API_URL}/attendance/update/${student.attendanceId}`
+          : `${API_URL}/attendance/add`;
+
+        const response = await fetch(url, {
+          method: student.attendanceId ? "PUT" : "POST",
+          headers: getHeaders(),
+          body: JSON.stringify(attendanceRecord)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Attendance save failed");
+        }
+      }
+
+      alert("Attendance Saved Successfully!");
+      setSaved(true);
+
+      await fetchData();
+
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const presentCount = students.filter(
-    s => s.status === "Present"
+    student => student.status === "Present"
   ).length;
 
   const absentCount = students.filter(
-    s => s.status === "Absent"
+    student => student.status === "Absent"
   ).length;
 
-  const filteredStudents = students.filter(s =>
-    `${s.name} ${s.roll}`
+  const filteredStudents = students.filter(student =>
+    `${student.name} ${student.roll}`
       .toLowerCase()
       .includes(search.toLowerCase())
   );
@@ -61,11 +173,13 @@ function Attendance() {
         <h1 className="text-3xl font-bold text-gray-800">
           Attendance Management
         </h1>
+
         <p className="text-gray-500 mt-1">
           Mark daily student attendance
         </p>
       </div>
 
+      {/* Class and Date */}
       <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -77,10 +191,7 @@ function Attendance() {
 
             <select
               value={className}
-              onChange={e => {
-                setClassName(e.target.value);
-                setSaved(false);
-              }}
+              onChange={e => setClassName(e.target.value)}
               className="w-full border rounded-lg p-3"
             >
               <option>Class 8</option>
@@ -99,10 +210,7 @@ function Attendance() {
             <input
               type="date"
               value={date}
-              onChange={e => {
-                setDate(e.target.value);
-                setSaved(false);
-              }}
+              onChange={e => setDate(e.target.value)}
               className="w-full border rounded-lg p-3"
             />
           </div>
@@ -110,6 +218,7 @@ function Attendance() {
         </div>
       </div>
 
+      {/* Statistics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
 
         <div className="bg-white p-5 rounded-xl shadow-sm">
@@ -135,15 +244,21 @@ function Attendance() {
 
       </div>
 
+      {/* Attendance Table */}
       <div className="bg-white p-5 rounded-xl shadow-sm">
 
         <div className="flex flex-wrap justify-between gap-4 mb-5">
+
           <h2 className="text-xl font-bold">
             Student Attendance
           </h2>
 
           <div className="relative">
-            <Search className="absolute left-3 top-3 text-gray-400" size={19} />
+            <Search
+              className="absolute left-3 top-3 text-gray-400"
+              size={19}
+            />
+
             <input
               placeholder="Search student..."
               value={search}
@@ -151,10 +266,12 @@ function Attendance() {
               className="border rounded-lg p-2 pl-10"
             />
           </div>
+
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left">
+
             <thead className="bg-gray-100">
               <tr>
                 <th className="p-3">Roll No.</th>
@@ -164,61 +281,83 @@ function Attendance() {
             </thead>
 
             <tbody>
-              {filteredStudents.map(student => (
-                <tr key={student.id} className="border-b">
-                  <td className="p-3">{student.roll}</td>
-                  <td className="p-3 font-medium">
-                    {student.name}
-                  </td>
 
-                  <td className="p-3">
-                    <div className="flex gap-2">
-
-                      <button
-                        onClick={() =>
-                          handleStatus(student.id, "Present")
-                        }
-                        className={`px-3 py-2 rounded-lg text-sm ${
-                          student.status === "Present"
-                            ? "bg-green-600 text-white"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        Present
-                      </button>
-
-                      <button
-                        onClick={() =>
-                          handleStatus(student.id, "Absent")
-                        }
-                        className={`px-3 py-2 rounded-lg text-sm ${
-                          student.status === "Absent"
-                            ? "bg-red-600 text-white"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        Absent
-                      </button>
-
-                    </div>
+              {loading ? (
+                <tr>
+                  <td colSpan="3" className="text-center p-6">
+                    Loading...
                   </td>
                 </tr>
-              ))}
+              ) : filteredStudents.length === 0 ? (
+                <tr>
+                  <td colSpan="3" className="text-center p-6">
+                    No students found in this class.
+                  </td>
+                </tr>
+              ) : (
+                filteredStudents.map(student => (
+                  <tr key={student._id} className="border-b">
+
+                    <td className="p-3">
+                      {student.roll || "-"}
+                    </td>
+
+                    <td className="p-3 font-medium">
+                      {student.name}
+                    </td>
+
+                    <td className="p-3">
+                      <div className="flex gap-2">
+
+                        <button
+                          onClick={() =>
+                            handleStatus(student._id, "Present")
+                          }
+                          className={`px-3 py-2 rounded-lg text-sm ${
+                            student.status === "Present"
+                              ? "bg-green-600 text-white"
+                              : "bg-gray-100 text-gray-600"
+                          }`}
+                        >
+                          Present
+                        </button>
+
+                        <button
+                          onClick={() =>
+                            handleStatus(student._id, "Absent")
+                          }
+                          className={`px-3 py-2 rounded-lg text-sm ${
+                            student.status === "Absent"
+                              ? "bg-red-600 text-white"
+                              : "bg-gray-100 text-gray-600"
+                          }`}
+                        >
+                          Absent
+                        </button>
+
+                      </div>
+                    </td>
+
+                  </tr>
+                ))
+              )}
+
             </tbody>
           </table>
         </div>
 
         <button
           onClick={handleSave}
-          className="mt-6 bg-blue-600 text-white px-6 py-3 rounded-lg flex items-center gap-2"
+          disabled={loading}
+          className="mt-6 bg-blue-600 text-white px-6 py-3 rounded-lg flex items-center gap-2 disabled:opacity-50"
         >
           <Save size={20} />
-          Save Attendance
+          {loading ? "Saving..." : "Save Attendance"}
         </button>
 
         {saved && (
           <p className="text-green-600 mt-3">
-            Attendance saved in current session.
+            Attendance saved successfully.
           </p>
         )}
 
