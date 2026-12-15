@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Plus, Search, Pencil, X } from "lucide-react";
+import { Plus, Search, Pencil, X, Trash2 } from "lucide-react";
 
 const API_URL = "https://school-management-system-qj34.onrender.com/api/students";
 
@@ -73,6 +73,7 @@ function Students() {
       }
 
       setMessage(data.message);
+
       setForm({
         name: "",
         email: "",
@@ -104,6 +105,37 @@ function Students() {
     setShowForm(true);
   };
 
+  // Delete Student
+  const handleDelete = async (id) => {
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this student?"
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      const response = await fetch(`${API_URL}/delete/${id}`, {
+        method: "DELETE",
+        headers: getHeaders()
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Delete failed");
+      }
+
+      setStudents((previous) =>
+        previous.filter((student) => student._id !== id)
+      );
+
+      setMessage(data.message || "Student deleted successfully!");
+
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+
   const filteredStudents = students.filter((student) =>
     `${student.name} ${student.rollNumber} ${student.class}`
       .toLowerCase()
@@ -111,11 +143,11 @@ function Students() {
   );
 
   return (
-    <div className="p-6">
+    <div className="p-3 sm:p-6">
 
       <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
             Students Management
           </h1>
           <p className="text-gray-500 mt-1">
@@ -135,7 +167,7 @@ function Students() {
             setEditId(null);
             setShowForm(true);
           }}
-          className="bg-blue-600 text-white px-5 py-3 rounded-lg flex items-center gap-2"
+          className="bg-blue-600 text-white px-4 py-3 rounded-lg flex items-center gap-2"
         >
           <Plus size={20} /> Add Student
         </button>
@@ -145,7 +177,7 @@ function Students() {
         <p className="mb-4 text-blue-700">{message}</p>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm p-5">
+      <div className="bg-white rounded-xl shadow-sm p-3 sm:p-5">
 
         <div className="relative mb-5">
           <Search className="absolute left-3 top-3 text-gray-400" />
@@ -158,8 +190,8 @@ function Students() {
           />
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
+        <div className="overflow-x-auto w-full">
+          <table className="w-full min-w-[750px] text-left">
             <thead className="bg-gray-100">
               <tr>
                 <th className="p-3">Name</th>
@@ -179,10 +211,27 @@ function Students() {
                   <td className="p-3">{student.age}</td>
                   <td className="p-3">{student.class}</td>
                   <td className="p-3">{student.email}</td>
+
                   <td className="p-3">
-                    <button onClick={() => handleEdit(student)}>
-                      <Pencil className="text-blue-600" size={19} />
-                    </button>
+                    <div className="flex items-center gap-3">
+
+                      <button
+                        onClick={() => handleEdit(student)}
+                        className="text-blue-600 p-2"
+                        title="Edit Student"
+                      >
+                        <Pencil size={19} />
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(student._id)}
+                        className="text-red-600 p-2"
+                        title="Delete Student"
+                      >
+                        <Trash2 size={19} />
+                      </button>
+
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -198,8 +247,8 @@ function Students() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl p-6 w-full max-w-lg">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
 
             <div className="flex justify-between mb-5">
               <h2 className="text-xl font-bold">
@@ -250,4 +299,5 @@ function Students() {
 }
 
 export default Students;
+
 
